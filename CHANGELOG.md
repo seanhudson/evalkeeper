@@ -7,6 +7,24 @@ version may change an interface, and its entry says how to update.
 
 ## Unreleased
 
+## 0.23.0 - 2026-11-29
+
+Needs attention means a real problem now, and every save says it worked.
+A suite turns amber only when the live model is at risk or answers need
+confirming; choosing a model other than the suggestion takes it off the
+to-do list; and each save or change shows in your app's toast.
+
+Update:
+
+- Nothing to re-copy and no migration.
+- To see the toasts, pass your toast to `EvalComponentsProvider` as
+  `notify` in `lib/evalkeeper/appComponents.tsx` (with sonner:
+  `(type, message) => toast[type](message)`). Apps that already pass it
+  get every save's toast with nothing to change.
+- A page of your own that calls `suiteTodos` or `suiteStatus` can pass
+  `modelsChosenAt(await settings.history(operation))` to drop the model
+  to-do after a person's own choice, as the suite page and hub do.
+
 ### Added
 
 - `modelsChosenAt(history)` and the to-do list's `modelsChosenAt`: when

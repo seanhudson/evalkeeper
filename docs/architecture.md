@@ -66,7 +66,8 @@ flowchart LR
 | Change                                      | Where                                                                                  | Tested by                                                                    |
 | ------------------------------------------- | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | A rule for suggestions, health, or stats    | `packages/core/src`                                                                    | Unit test next to it                                                         |
-| A suite's to-do list or hub status          | `todo.ts` (`suiteTodos`, `suiteStatus`, `replacedStarters`)                            | `todo.test.ts`, browser tests                                                |
+| A suite's to-do list or hub status          | `todo.ts` (`suiteTodos`, `suiteStatus`, `needsAttention`, `modelsChosenAt`)            | `todo.test.ts`, browser tests                                                |
+| A form that saves or changes something      | `react/ActionForm.tsx` (`ActionForm`, or `MenuForm` in a menu), with a `done` message  | browser tests                                                                |
 | Settings a person adjusts on a suite's page | `suiteSettings.ts`, a `SuiteSettingsStore` in every adapter                            | `suiteSettings.test.ts`, `describeSuiteSettingsStoreContract`, browser tests |
 | Spending and daily limits on the pages      | `spending.ts` (the app keeps the numbers through `EvalSpending`), `react/Spending.tsx` | `spending.test.ts`, `next.test.ts`, browser tests                            |
 | A menu or drawer on the pages               | `react/Menu.tsx`, `react/Drawer.tsx`: the only ones; never a new one per screen        | browser tests                                                                |

@@ -117,7 +117,9 @@ out both. That needs models from at least two providers in your
   page has **Make X live** (or the fallback): press **Use the
   suggestion** there to take it.
 - Or choose yourself: open a row's menu and pick **Make live** or **Make
-  fallback**.
+  fallback**. Choosing other than the suggestion takes **Make X live**
+  off the to-do list until a newer test, so going around it on purpose
+  doesn't keep the suite flagged. The suggestion still shows.
 
 Either way, the change is saved as a new version under **Versions**: who
 made it, when, why, and a link to the test behind it. Your app reads the

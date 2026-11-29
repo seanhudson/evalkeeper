@@ -30,6 +30,9 @@ test("remove a model from a suite's tests, and add it back", async ({
     .getByRole("button", { name: /^Choose / })
     .click();
   await page.getByRole("menuitem", { name: "Remove from this suite" }).click();
+  // The app's toast says it's done, for a menu item as for a button.
+  const toasts = page.getByTestId("toasts");
+  await expect(toasts.getByText("Removed from this suite")).toBeVisible();
 
   // Off the table, and listed under it with Add back.
   const removed = models(page).getByText("Removed from this suite", {
@@ -48,6 +51,7 @@ test("remove a model from a suite's tests, and add it back", async ({
     .getByRole("button", { name: "Add back" })
     .click();
   await expect(removed).toHaveCount(0);
+  await expect(toasts.getByText("Model added back")).toBeVisible();
   await expect(
     modelRow(page, "Demo Steady").getByRole("button", { name: /^Choose / }),
   ).toBeVisible();

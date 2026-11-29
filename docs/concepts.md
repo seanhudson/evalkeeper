@@ -267,7 +267,8 @@ page and drops off once it's done:
    a fallback-only model or another reasoning setting has its own **Test**
    button in the table.
 2. **Make X live** (or the fallback), when the suggestion differs from
-   what's live.
+   what's live, unless a person chose the live model or the fallback
+   since the newest test.
 3. **Fix "check"**, for each must-pass check every tested model misses,
    with how far off it is and a link to the cases. The fix is in the
    instructions or the answers, not the model.
@@ -281,10 +282,17 @@ page and drops off once it's done:
    settles it until a check is added.
 
 The suite's status shows beside its name and on its row on the hub:
-_Needs attention_ when the list has something on it (a must-pass check
-every model misses counts even on few cases), _Can't tell yet_
-when no model has a current test or there are too few cases to judge,
-and _Healthy_ when there's nothing to do.
+_Needs attention_ when the list has a must-pass check every model
+misses (even on few cases), a test to run again, a model safely better
+than live, or answers to confirm; _Can't tell yet_ when fewer than two
+models have a current test or there are too few cases to judge; and
+_Healthy_ otherwise. The other items (a fallback, more cases, attack
+cases, starters, split cases, check levels) stay on the list without
+turning the suite amber.
+
+Choosing the live model or the fallback yourself, other than the one
+suggested, takes **Make X live** off the list until a newer test: you
+chose with those results in front of you. The suggestion still shows.
 
 **Versioned settings (optional).** A feature's settings are its live
 model, fallback, reasoning setting, output limit, and temperature, with

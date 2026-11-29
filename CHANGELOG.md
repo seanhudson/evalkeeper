@@ -7,8 +7,43 @@ version may change an interface, and its entry says how to update.
 
 ## Unreleased
 
+### Added
+
+- `modelsChosenAt(history)` and the to-do list's `modelsChosenAt`: when
+  a person chose the live model or the fallback after the newest test,
+  **Make X live** (or the fallback) leaves the to-do list until a newer
+  test. A custom page that builds its own to-do list passes it to get
+  the same.
+- `needsAttention(todo)`: whether a to-do item makes a suite Needs
+  attention.
+- Every save and change says how it went in your app's toast
+  (`EvalComponents.notify`): saving settings, limits, or a priority,
+  making a model live or the fallback, retiring or adding cases, editing
+  an answer, rating, rolling back, starting tests, and the rest. Before,
+  only confirming an answer did. Apps that pass `notify` get this with
+  nothing to change. New apps get a small toast in `appComponents.tsx`
+  to swap for their own.
+- `ActionForm`: a form that runs a server action and reports it through
+  `notify`, for forms of your own.
+- `MenuForm` takes `done`, what the toast says once it's done (default
+  "Saved").
+- A `"lines"` field's `optionLabels` now name its items where an answer
+  is shown ("misc" → "Uncategorized"), each label once when several
+  values share it. Editing still shows the values themselves.
+
+### Changed
+
+- **Needs attention** is for real problems only: a must-pass check every
+  model misses, a test to run again, a model safely better than live, or
+  answers to confirm. A suggested fallback, more cases, attack cases,
+  replaced starters, split cases, and check levels stay on the to-do list
+  but no longer turn the suite amber. A suite with only one model tested
+  shows Can't tell yet.
+
 ### Fixed
 
+- A fallback to-do gave the reason live stays ("Keep X: no other model is
+  safely better") instead of why that fallback was suggested.
 - The **Test every model** tooltip, the cost estimate guide, and the
   setup and architecture docs said every test reuses answers from the
   last 7 days. They now say a suite with `reuseAnswers: false` doesn't,

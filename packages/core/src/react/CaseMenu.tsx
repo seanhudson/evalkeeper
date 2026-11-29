@@ -55,7 +55,12 @@ export function CaseMenu({
             {editLabel}
           </MenuButton>
         )}
-        <MenuForm action={retire} fields={{ suite, case: caseId }} danger>
+        <MenuForm
+          action={retire}
+          done="Case retired"
+          fields={{ suite, case: caseId }}
+          danger
+        >
           Retire case
         </MenuForm>
       </Menu>

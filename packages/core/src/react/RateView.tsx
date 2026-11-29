@@ -4,6 +4,7 @@ import { Link } from "./pieces.js";
 import { BackLink, Card, InfoTip, Submit, TextArea, Tip } from "./pieces.js";
 import { rateQueue } from "../index.js";
 import { AnswerInput, FieldValues } from "./Fields.js";
+import { ActionForm } from "./ActionForm.js";
 
 /**
  * Rating an imported suite's cases blind: one case at a time, the oldest
@@ -79,7 +80,8 @@ export async function RateView({
           </section>
 
           {/* Keyed by case, so the next case starts with an empty form. */}
-          <form
+          <ActionForm
+            done="Rating saved"
             key={next.id}
             action={app.actions.rateBlind}
             className="space-y-4"
@@ -116,15 +118,15 @@ export async function RateView({
               rescores tests (no new model answers).
             </p>
             <Submit>Save rating</Submit>
-          </form>
+          </ActionForm>
 
-          <form action={app.actions.skipCase}>
+          <ActionForm done="Case skipped" action={app.actions.skipCase}>
             <input type="hidden" name="suite" value={key} />
             <input type="hidden" name="case" value={next.id} />
             <Tip control term="skip" id="rate-skip">
               <Submit variant="quiet">Skip</Submit>
             </Tip>
-          </form>
+          </ActionForm>
         </Card>
       ) : (
         <Card className="space-y-2">

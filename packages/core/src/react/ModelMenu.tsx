@@ -48,22 +48,31 @@ export function ModelMenu({
   return (
     <Menu label={`Choose ${label}`}>
       {test && (
-        <MenuForm action={test.action} fields={fields} note={test.note}>
+        <MenuForm
+          action={test.action}
+          done="Test started"
+          fields={fields}
+          note={test.note}
+        >
           {test.text}
         </MenuForm>
       )}
       {makeLive && (
-        <MenuForm action={makeLive} fields={fields}>
+        <MenuForm action={makeLive} done="Model made live" fields={fields}>
           Make live
         </MenuForm>
       )}
       {makeFallback && (
-        <MenuForm action={makeFallback} fields={fields}>
+        <MenuForm action={makeFallback} done="Fallback set" fields={fields}>
           Make fallback
         </MenuForm>
       )}
       {remove && (
-        <MenuForm action={remove} fields={{ suite, model }}>
+        <MenuForm
+          action={remove}
+          done="Removed from this suite"
+          fields={{ suite, model }}
+        >
           Remove from this suite
         </MenuForm>
       )}

@@ -7,6 +7,7 @@ import {
   replacedStarters,
   SUITE_STATUS_LABEL,
   SUITE_STATUS_ORDER,
+  modelsChosenAt,
   suiteStatus,
   suiteTodos,
   targetCasesOf,
@@ -46,11 +47,13 @@ export async function loadHub(app: EvalAppConfig) {
   const suites = await Promise.all(
     features.map(async (b) => {
       const { suite } = b;
-      const [current, saved, cases] = await Promise.all([
+      const [current, saved, cases, history] = await Promise.all([
         // One feature with no settings yet mustn't break the hub.
         currentSettings(app.settings, suite.operation),
         app.runner.suiteSettings(suite.key),
         app.store.listCases(suite.key),
+        // Whether a person chose live or the fallback since the last test.
+        app.settings.history(suite.operation, 20),
       ]);
       const attacked = attacksOn(suite.key);
       const tested = b.rows.filter(
@@ -81,6 +84,7 @@ export async function loadHub(app: EvalAppConfig) {
         replacedStarters: replacedStarters(suite, cases).length,
         splitCases: answerKeyHealth(cases, b.caseResults, new Date(), testedAt)
           .split.length,
+        modelsChosenAt: modelsChosenAt(history),
       };
       const todos = suiteTodos(input);
       return {
@@ -231,9 +235,10 @@ export function SuiteList({ data }: { data: HubData }) {
 const STATUS_MEANS: Readonly<
   Record<(typeof SUITE_STATUS_ORDER)[number], string>
 > = {
-  attention: "something is on the suite's to-do list.",
-  unknown: "no model tested yet, or too few cases to judge.",
-  healthy: "nothing to do.",
+  attention:
+    "a must-pass check every model misses, a test to run again, a model safely better than live, or answers to confirm.",
+  unknown: "fewer than two models tested, or too few cases to judge.",
+  healthy: "nothing on the to-do list puts the live model at risk.",
 };
 
 /** Before the first suite: what a suite is, and how to add one. */

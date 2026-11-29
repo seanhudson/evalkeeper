@@ -4,6 +4,7 @@ import { Submit, TextInput, Tip } from "./pieces.js";
 import { useState } from "react";
 import type { ChangeKind } from "../index.js";
 import type { FormAction } from "./app.js";
+import { ActionForm } from "./ActionForm.js";
 
 /**
  * Rolls a feature back to an earlier version. The button stays off until
@@ -35,7 +36,11 @@ export function RollBack({
     </Submit>
   );
   return (
-    <form action={action} className="flex flex-wrap items-center gap-2">
+    <ActionForm
+      done={`Rolled back to v${number}`}
+      action={action}
+      className="flex flex-wrap items-center gap-2"
+    >
       <input type="hidden" name="suite" value={suite} />
       <input type="hidden" name="version" value={versionId} />
       <label htmlFor={`why-${versionId}`} className="sr-only">
@@ -66,7 +71,7 @@ export function RollBack({
       ) : (
         button
       )}
-    </form>
+    </ActionForm>
   );
 }
 

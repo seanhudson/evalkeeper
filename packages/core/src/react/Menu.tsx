@@ -10,6 +10,7 @@ import {
 import { EllipsisVertical } from "lucide-react";
 import { Button } from "./pieces.js";
 import { useDismiss } from "./InfoPopover.js";
+import { ActionForm } from "./ActionForm.js";
 import type { FormAction } from "./app.js";
 
 /**
@@ -115,12 +116,15 @@ export function MenuButton({
  */
 export function MenuForm({
   action,
+  done = "Saved",
   fields,
   children,
   note,
   danger = false,
 }: {
   action: FormAction;
+  /** What the app's toast says once it's done ("Case retired"). */
+  done?: string;
   /** Hidden fields, by name; undefined ones are left out. */
   fields: Readonly<Record<string, string | undefined>>;
   children: ReactNode;
@@ -129,8 +133,9 @@ export function MenuForm({
 }) {
   const close = useContext(Close);
   return (
-    <form
+    <ActionForm
       action={action}
+      done={done}
       onSubmit={() =>
         setTimeout(() => {
           close();
@@ -150,6 +155,6 @@ export function MenuForm({
         {children}
         {note && <span className="block text-xs text-muted">{note}</span>}
       </Button>
-    </form>
+    </ActionForm>
   );
 }

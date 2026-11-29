@@ -6,6 +6,7 @@ import { spanText } from "../reuse.js";
 import type { FormAction } from "./app.js";
 import { Button, Submit, Tip } from "./pieces.js";
 import { QUIET_BUTTON } from "./format.js";
+import { ActionForm } from "./ActionForm.js";
 
 /**
  * Test every model, saying it costs money: what it would cost now beside
@@ -35,7 +36,8 @@ export function TestAll({
   const label = again ? "Test every model again" : "Test every model";
   const ask = cost === null || cost > confirmAbove;
   return (
-    <form
+    <ActionForm
+      done="Tests started"
       action={action}
       className="flex shrink-0 flex-wrap items-center justify-end gap-2"
     >
@@ -83,7 +85,7 @@ export function TestAll({
           )}
         </>
       )}
-    </form>
+    </ActionForm>
   );
 }
 

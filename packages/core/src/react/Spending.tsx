@@ -8,6 +8,7 @@ import {
 import type { EvalAppConfig } from "./app.js";
 import { InfoTip, Submit, TextInput } from "./pieces.js";
 import { WARN_PANEL } from "./format.js";
+import { ActionForm } from "./ActionForm.js";
 
 /**
  * What tests spent, and the stop, when it matters: over a limit, stopped,
@@ -50,15 +51,15 @@ export function SpendingAlert({
       </div>
       {stopped
         ? canAllow && (
-            <form action={allowTests}>
+            <ActionForm done="Tests allowed" action={allowTests}>
               <Submit variant="quiet">Allow tests</Submit>
-            </form>
+            </ActionForm>
           )
         : reading.running > 0 &&
           canStop && (
-            <form action={stopTests}>
+            <ActionForm done="Tests stopped" action={stopTests}>
               <Submit variant="quiet">Stop all tests</Submit>
-            </form>
+            </ActionForm>
           )}
     </section>
   );
@@ -112,7 +113,8 @@ export function SpendingForm({
       </dl>
       {action && (
         // Keyed by the saved values, so the fields show them after a save.
-        <form
+        <ActionForm
+          done="Limits saved"
           key={`${reading.limitUsd}-${f?.limitUsd ?? "none"}`}
           action={action}
           className="space-y-4"
@@ -149,7 +151,7 @@ export function SpendingForm({
             />
           )}
           <Submit>Save limits</Submit>
-        </form>
+        </ActionForm>
       )}
     </div>
   );

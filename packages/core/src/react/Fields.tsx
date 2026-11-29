@@ -106,7 +106,7 @@ export function FieldValues({
                 (f.kind === "json" && typeof v === "string" ? (
                   <ReadableValue value={parseJson(v)} marks={marks} />
                 ) : (
-                  <ReadableValue value={v} marks={marks} />
+                  <ReadableValue value={itemsByLabel(f, v)} marks={marks} />
                 ))}
             </dd>
           </div>
@@ -134,6 +134,23 @@ function choices(f: FormField): string[] | undefined {
 function labelOf(f: FormField, v: unknown): string | undefined {
   if (typeof v !== "string" && typeof v !== "boolean") return undefined;
   return f.optionLabels?.[String(v)];
+}
+
+/**
+ * A list's items read by the field's `optionLabels` ("misc" →
+ * "Uncategorized"), each label once when several values share it. Other
+ * values pass through unchanged.
+ */
+function itemsByLabel(f: FormField, v: unknown): unknown {
+  const labels = f.optionLabels;
+  if (!labels || !Array.isArray(v)) return v;
+  return [
+    ...new Set(
+      v.map((item: unknown) =>
+        typeof item === "string" ? (labels[item] ?? item) : item,
+      ),
+    ),
+  ];
 }
 
 /** A JSON field stored as text, parsed when it parses. */

@@ -12,6 +12,7 @@ import {
 } from "./pieces.js";
 import { pct, LINK } from "./format.js";
 import { evalsPath, type EvalAppConfig } from "./app.js";
+import { ActionForm } from "./ActionForm.js";
 
 /**
  * The weekly check on the evals hub: when it last ran, what it found, and
@@ -42,9 +43,12 @@ export function WeeklyCheck({
             Running
           </span>
         ) : (
-          <form action={app.actions.runWeeklyNow}>
+          <ActionForm
+            done="Weekly check started"
+            action={app.actions.runWeeklyNow}
+          >
             <Submit variant="quiet">Run it now</Submit>
-          </form>
+          </ActionForm>
         )}
       </div>
       <Card className="space-y-4">

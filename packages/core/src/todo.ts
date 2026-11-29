@@ -1,5 +1,6 @@
 import type { BoardRow } from "./board.js";
 import type { ModelCatalog } from "./models.js";
+import type { HistoryEntry } from "./settings.js";
 import { stableJson } from "./stableJson.js";
 import { suggest, type AttackResults } from "./suggest.js";
 import { tooFewBelow } from "./summary.js";
@@ -104,7 +105,41 @@ export type TodoInput = {
    * suite's page counts them (it reads the answers); the hub leaves it out.
    */
   missedByCheck?: Readonly<Record<string, number>>;
+  /**
+   * When a person last chose the live model or the fallback
+   * (`modelsChosenAt`). While it's newer than every current test, the
+   * suggestion stays off the list: they chose with these results in front
+   * of them. A newer test brings it back.
+   */
+  modelsChosenAt?: Date | null;
 };
+
+/**
+ * When a person last chose the live model or the fallback: the newest
+ * change, promotion, or rollback someone made (not a deploy or the system)
+ * that switched either one. Null when no person ever has. Pass it as the
+ * to-do list's `modelsChosenAt`, so going around the suggestion on purpose
+ * doesn't keep it on the list.
+ *
+ * @param history - The feature's switches, newest first (`settings.history`).
+ */
+export function modelsChosenAt(history: readonly HistoryEntry[]): Date | null {
+  let newest: Date | null = null;
+  for (const h of history) {
+    if (h.by === null) continue;
+    if (h.kind !== "CHANGE" && h.kind !== "PROMOTE" && h.kind !== "ROLLBACK")
+      continue;
+    const switched =
+      !h.from ||
+      h.from.model !== h.to.model ||
+      h.from.fallbackModel !== h.to.fallbackModel;
+    if (switched && (!newest || h.createdAt > newest)) newest = h.createdAt;
+  }
+  return newest;
+}
+
+/** How the suggestion starts its sentence about the fallback. */
+const FALLBACK_REASON = "Fallback: ";
 
 /** Rows with a current, complete-enough test to count as tested. */
 function testedRows(rows: readonly BoardRow[]) {
@@ -156,7 +191,16 @@ export function suiteTodos(input: TodoInput): Todo[] {
   // Live's test has failed answers: test it again before comparing.
   if (s?.retestLive && !out.some((t) => t.kind === "retest"))
     out.push({ kind: "retest", why: s.reasons[0] ?? "" });
-  if (s && !s.same && !s.retestLive) {
+  // A person chose live or the fallback since the newest test: theirs to
+  // call, until a new test gives them something new to weigh.
+  const newestTest = tested.reduce<Date | null>(
+    (m, r) => (r.test && (!m || r.test.at > m) ? r.test.at : m),
+    null,
+  );
+  const chosenAt = input.modelsChosenAt ?? null;
+  const chosen =
+    chosenAt !== null && newestTest !== null && chosenAt > newestTest;
+  if (s && !s.same && !s.retestLive && !chosen) {
     const fallback = s.keepLive;
     const to = fallback ? s.fallback : s.live;
     if (to)
@@ -165,7 +209,12 @@ export function suiteTodos(input: TodoInput): Todo[] {
         model: to.model,
         label: to.label,
         fallback,
-        why: s.reasons[0] ?? "",
+        // The fallback's own reason, not why live stays.
+        why: fallback
+          ? (s.reasons
+              .find((r) => r.startsWith(FALLBACK_REASON))
+              ?.slice(FALLBACK_REASON.length) ?? "")
+          : (s.reasons[0] ?? ""),
       });
   }
 
@@ -306,10 +355,33 @@ export const SUITE_STATUS_LABEL: Readonly<Record<SuiteStatus, string>> = {
 };
 
 /**
- * Where a suite stands: Can't tell yet when no model has a current test or
- * there are too few cases to judge (against the suite's own target),
- * unless a must-pass check is already missed; otherwise Needs attention
- * when its to-do list has anything on it, and Healthy when it doesn't.
+ * To-do items that make a suite Needs attention: the live model is at risk
+ * (a must-pass check every model misses, a test to run again, a model
+ * safely better than live), or scores rest on answers nobody confirmed.
+ * The rest (a fallback, more cases, attack cases, starters, split cases,
+ * check levels) stay on the list without changing the status.
+ *
+ * @param t - The item.
+ */
+export function needsAttention(t: Todo): boolean {
+  switch (t.kind) {
+    case "fixCheck":
+    case "retest":
+    case "confirm":
+      return true;
+    case "makeLive":
+      return !t.fallback;
+    default:
+      return false;
+  }
+}
+
+/**
+ * Where a suite stands: Can't tell yet when no model has a current test,
+ * only one has (nothing to compare it with), or there are too few cases
+ * to judge (against the suite's own target), unless a must-pass check is
+ * already missed; otherwise Needs attention when an item on its to-do
+ * list does (`needsAttention`), and Healthy when none does.
  *
  * @param input - What the to-do list is made from.
  * @param todos - The list, when already made (`suiteTodos(input)`).
@@ -324,7 +396,8 @@ export function suiteStatus(
     input.cases < tooFewBelow(input.target)
   )
     return "unknown";
-  return todos.length ? "attention" : "healthy";
+  if (todos.some(needsAttention)) return "attention";
+  return todos.some((t) => t.kind === "testAll") ? "unknown" : "healthy";
 }
 
 /**

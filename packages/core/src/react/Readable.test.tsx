@@ -151,4 +151,35 @@ describe("field values", () => {
       html(<FieldValues fields={fields} values={{ asIs: false }} />),
     ).toContain("No, tidy it");
   });
+
+  it("reads a list's items by their option labels, each label once", () => {
+    const fields = [
+      {
+        name: "categories",
+        label: "Accepted categories",
+        help: "",
+        kind: "lines" as const,
+        optionLabels: {
+          misc: "Uncategorized",
+          other: "Uncategorized",
+        },
+      },
+    ];
+    const none = html(
+      <FieldValues
+        fields={fields}
+        values={{ categories: ["misc", "other"] }}
+      />,
+    );
+    expect(none.match(/Uncategorized/g)).toHaveLength(1);
+    expect(none).not.toContain("misc");
+    expect(
+      html(
+        <FieldValues
+          fields={fields}
+          values={{ categories: ["billing", "refunds"] }}
+        />,
+      ),
+    ).toContain("refunds");
+  });
 });

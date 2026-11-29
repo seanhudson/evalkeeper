@@ -19,6 +19,7 @@ import {
 } from "./pieces.js";
 import { pct } from "./format.js";
 import { ThumbsDown, ThumbsUp } from "lucide-react";
+import { ActionForm } from "./ActionForm.js";
 
 /**
  * What people thought of the AI's answers: thumbs per feature this week,
@@ -218,21 +219,25 @@ function Rating({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {why === null ? (
-            <form
+            <ActionForm
+              done="Case made"
               action={app.actions.makeCase}
               className="flex items-center gap-1"
             >
               <input type="hidden" name="feedback" value={f.id} />
               <Submit>Make a case</Submit>
               <InfoTip term="makeCase" id={`make-${f.id}`} />
-            </form>
+            </ActionForm>
           ) : (
             <p className="readable text-xs text-muted">{why}</p>
           )}
-          <form action={app.actions.dismissFeedback}>
+          <ActionForm
+            done="Feedback dismissed"
+            action={app.actions.dismissFeedback}
+          >
             <input type="hidden" name="feedback" value={f.id} />
             <Submit variant="quiet">Dismiss</Submit>
-          </form>
+          </ActionForm>
         </div>
       </Card>
     </article>

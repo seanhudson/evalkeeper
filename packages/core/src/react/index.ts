@@ -7,6 +7,7 @@
  * @module evalkeeper/react
  */
 export * from "./pieces.js";
+export * from "./ActionForm.js";
 export * from "./format.js";
 export * from "./app.js";
 export * from "./SuiteSections.js";

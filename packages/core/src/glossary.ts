@@ -111,7 +111,7 @@ export const GLOSSARY = {
   suites:
     "One suite per AI feature: its cases, the answers people confirmed, and the checks that grade any model against them. Open one to compare models and choose the live one.",
   standing:
-    "Where a suite stands. Needs attention: its to-do list has something on it. Can't tell yet: no model tested, or too few cases to judge. Healthy: nothing to do.",
+    "Where a suite stands. Needs attention: live is at risk or answers need confirming. Can't tell yet: under two models tested, or too few cases. Healthy: neither, though optional to-dos may remain.",
   checkLevels:
     "Each check's level and aim, in place of the suite's own. Grading and the suggestion use them, and a nice-to-have miss never fails an answer. Saving rescores recent tests: free, or a few cents if a check asks the judge.",
   todo: "What to do next on this suite, in order, each with why. Each is done on this page, and drops off once it's done.",

@@ -490,8 +490,10 @@ export type FormField = {
   options?: readonly string[];
   /**
    * How each value reads to a person: a choice's options ("YES" → "Would
-   * apply"), or "true" and "false" for a yes-or-no field. A JSON field
-   * with these is edited as a choice between them.
+   * apply"), "true" and "false" for a yes-or-no field, or a "lines"
+   * field's items ("misc" → "Uncategorized"; values that share a label
+   * show it once). A JSON field with these is edited as a choice between
+   * them; a "lines" field is still edited as the values themselves.
    */
   optionLabels?: Readonly<Record<string, string>>;
   required?: boolean;

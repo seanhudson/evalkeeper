@@ -59,9 +59,17 @@ The screens are drawn from a few pieces in
 - `InfoTip`
 - the plain controls: `Button`, `TextInput`, `TextArea`, and `Select`
 - `notify`, your app's toast, a function rather than a component:
-  `(type: "success" | "error", message: string) => void`. Quick actions
-  (confirming an answer) report through it. Without it, a failure shows
-  in place, and success shows only in the page itself.
+  `(type: "success" | "error", message: string) => void`. Every save
+  and change reports through it: "Priority saved", "Case retired",
+  "Tests started", or what went wrong. Pass your own toast library's
+  (with sonner: `(type, message) => toast[type](message)`). The
+  example app's `appComponents.tsx`, which `add pages` copies once,
+  draws a small one of its own until you swap it. Without `notify`, a
+  failure reaches the page's error boundary (or shows in place), and
+  success shows only in the page itself.
+
+A form of your own that saves something can do the same with
+`ActionForm`: `<ActionForm action={yourAction} done="Saved">`.
 
 ### Rules for your components
 

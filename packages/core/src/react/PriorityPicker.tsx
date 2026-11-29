@@ -6,6 +6,7 @@ import { CloseButton, useDismiss } from "./InfoPopover.js";
 import { Button, Select, Submit, TextInput } from "./pieces.js";
 import type { FormAction } from "./app.js";
 import type { SuitePriority } from "../types.js";
+import { ActionForm } from "./ActionForm.js";
 
 type Favor = SuitePriority["favor"];
 
@@ -73,7 +74,8 @@ export function PriorityPicker({
               }}
             />
           </div>
-          <form
+          <ActionForm
+            done="Priority saved"
             action={action}
             // Closes once saved (after the submit is read).
             onSubmit={() =>
@@ -114,7 +116,7 @@ export function PriorityPicker({
               />
             </div>
             <Submit>Save as a new version</Submit>
-          </form>
+          </ActionForm>
         </div>
       )}
     </div>

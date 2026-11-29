@@ -28,6 +28,7 @@ import { AddCaseHeader, OpenLinkedCase } from "./AddCase.js";
 import { CaseMenu } from "./CaseMenu.js";
 import { CaseStatusChip, ConfirmAnswer } from "./ConfirmAnswer.js";
 import { ReadableValue } from "./Readable.js";
+import { ActionForm } from "./ActionForm.js";
 
 /** A suite's cases in use, with each case's answers newest first. */
 async function loadCases(
@@ -125,7 +126,11 @@ export async function AnswerKey({
           !readOnly &&
           suite.draftMore &&
           app.actions.draftMore && (
-            <form action={app.actions.draftMore} className="space-y-4">
+            <ActionForm
+              done="Drafts added"
+              action={app.actions.draftMore}
+              className="space-y-4"
+            >
               <input type="hidden" name="suite" value={suite.key} />
               <div className="space-y-1">
                 <label
@@ -170,14 +175,18 @@ export async function AnswerKey({
                 each one.
               </p>
               <Submit>Draft them</Submit>
-            </form>
+            </ActionForm>
           )
         }
         form={
           !readOnly &&
           fields &&
           (suite.labelFromForm || app.answerEditors[suite.key]) && (
-            <form action={app.actions.addCase} className="space-y-4">
+            <ActionForm
+              done="Case added"
+              action={app.actions.addCase}
+              className="space-y-4"
+            >
               <input type="hidden" name="suite" value={suite.key} />
               <Fields fields={fields.input} prefix="new-" />
               <p className="readable text-sm text-muted">
@@ -235,7 +244,7 @@ export async function AnswerKey({
               <div className="flex gap-2">
                 <Submit>Add case</Submit>
               </div>
-            </form>
+            </ActionForm>
           )
         }
       />
@@ -506,7 +515,8 @@ function CaseItem({
                 }
                 edit={
                   suite.fields && (
-                    <form
+                    <ActionForm
+                      done="Answer saved"
                       key={answer.updatedAt.toISOString()}
                       action={app.actions.editAnswer}
                       className="space-y-4"
@@ -526,7 +536,7 @@ function CaseItem({
                         answers.
                       </p>
                       <Submit>Save answer</Submit>
-                    </form>
+                    </ActionForm>
                   )
                 }
               />
@@ -627,7 +637,8 @@ function CaseItem({
                 }
                 edit={
                   suite.fields && (
-                    <form
+                    <ActionForm
+                      done="Answer saved"
                       key={answer?.updatedAt.toISOString() ?? "none"}
                       action={app.actions.editAnswer}
                       className="space-y-4"
@@ -647,7 +658,7 @@ function CaseItem({
                         answers.
                       </p>
                       <Submit>Save answer</Submit>
-                    </form>
+                    </ActionForm>
                   )
                 }
               />

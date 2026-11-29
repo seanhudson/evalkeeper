@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { BoardRow } from "./board.js";
 import type { CheckDef } from "./types.js";
+import type { HistoryEntry, SettingsVersion } from "./settings.js";
 import {
+  modelsChosenAt,
+  needsAttention,
   replacedStarters,
   suiteStatus,
   suiteTodos,
@@ -112,6 +115,40 @@ describe("suiteTodos", () => {
       model: "Sol",
       fallback: true,
     });
+  });
+
+  it("gives the fallback's own reason, not why live stays", () => {
+    const rows = [row("Luna", { live: true }), row("Sol")];
+    const t = suiteTodos(input({ rows }))[0];
+    if (t?.kind !== "makeLive") throw new Error("expected makeLive");
+    expect(todoText(t).what).toBe("Make Sol the fallback");
+    expect(todoText(t).why).toMatch(
+      /^Sol is the most accurate from another provider/,
+    );
+  });
+
+  it("leaves the suggestion off once a person chose since the newest test", () => {
+    const later = new Date(Date.now() + 60_000);
+    const earlier = new Date(0);
+    const fallbackRows = [row("Luna", { live: true }), row("Sol")];
+    expect(
+      kinds(input({ rows: fallbackRows, modelsChosenAt: later })),
+    ).not.toContain("makeLive");
+    // Chosen before the newest test: the test is new to weigh.
+    expect(
+      kinds(input({ rows: fallbackRows, modelsChosenAt: earlier })),
+    ).toContain("makeLive");
+    const liveRows = [
+      row("Luna", { live: true, cost: 0.02 }),
+      row("Haiku", { cost: 0.001 }),
+    ];
+    const cost = { favor: "cost" } as const;
+    expect(
+      kinds(input({ rows: liveRows, priority: cost, modelsChosenAt: later })),
+    ).not.toContain("makeLive");
+    expect(
+      kinds(input({ rows: liveRows, priority: cost, modelsChosenAt: null })),
+    ).toContain("makeLive");
   });
 
   it("doesn't ask for more models than the feature has", () => {
@@ -270,8 +307,29 @@ describe("suiteStatus", () => {
   it("is healthy with nothing to do", () => {
     expect(suiteStatus(input({ rows }))).toBe("healthy");
   });
-  it("needs attention with anything to do", () => {
-    expect(suiteStatus(input({ rows, cases: 40 }))).toBe("attention");
+  it("stays healthy with only to-dos that don't put live at risk", () => {
+    // Add cases.
+    expect(suiteStatus(input({ rows, cases: 40 }))).toBe("healthy");
+    // A suggested fallback.
+    const noFallback = [row("Luna", { live: true }), row("Sol")];
+    expect(kinds(input({ rows: noFallback }))).toEqual(["makeLive"]);
+    expect(suiteStatus(input({ rows: noFallback }))).toBe("healthy");
+  });
+  it("needs attention for answers to confirm, a retest, or a better live model", () => {
+    expect(suiteStatus(input({ rows, provisional: 3 }))).toBe("attention");
+    const stale = [row("Luna", { live: true, stale: true }), row("Sol")];
+    expect(suiteStatus(input({ rows: stale }))).toBe("attention");
+    const better = [
+      row("Luna", { live: true, cost: 0.02 }),
+      row("Haiku", { cost: 0.001, fallback: true }),
+    ];
+    expect(
+      suiteStatus(input({ rows: better, priority: { favor: "cost" } })),
+    ).toBe("attention");
+  });
+  it("can't tell with only one model tested", () => {
+    const one = [row("Luna", { live: true }), row("Sol", { tested: false })];
+    expect(suiteStatus(input({ rows: one }))).toBe("unknown");
   });
   it("can't tell untested or with too few cases for its target", () => {
     expect(
@@ -289,6 +347,91 @@ describe("suiteStatus", () => {
       row("Sol", { passed: 10 }),
     ];
     expect(suiteStatus(input({ rows: failing, cases: 12 }))).toBe("attention");
+  });
+});
+
+describe("needsAttention", () => {
+  it("is true only for items that put live at risk or rest on unconfirmed answers", () => {
+    const make = (fallback: boolean) => ({
+      kind: "makeLive" as const,
+      model: "Sol",
+      label: "Sol",
+      fallback,
+      why: "",
+    });
+    expect(needsAttention(make(false))).toBe(true);
+    expect(needsAttention(make(true))).toBe(false);
+    expect(needsAttention({ kind: "retest" })).toBe(true);
+    expect(needsAttention({ kind: "confirm", answers: 2 })).toBe(true);
+    expect(
+      needsAttention({ kind: "addCases", add: 1, cases: 49, target: 50 }),
+    ).toBe(false);
+    expect(needsAttention({ kind: "testAll", tested: 1 })).toBe(false);
+  });
+});
+
+describe("modelsChosenAt", () => {
+  const version = (
+    id: string,
+    model: string,
+    fallbackModel: string | null,
+  ): SettingsVersion => ({
+    id,
+    operation: "op",
+    number: 1,
+    promptVersion: null,
+    createdAt: new Date(0),
+    model,
+    fallbackModel,
+    reasoningEffort: null,
+    maxOutputTokens: null,
+  });
+  const entry = (
+    over: Partial<HistoryEntry> & Pick<HistoryEntry, "to">,
+  ): HistoryEntry => ({
+    id: "c",
+    operation: "op",
+    kind: "CHANGE",
+    fromVersionId: null,
+    toVersionId: over.to.id,
+    reason: null,
+    by: "pat@example.com",
+    evidence: null,
+    createdAt: new Date(0),
+    from: null,
+    ...over,
+  });
+  const a = version("a", "Luna", "Sol");
+  const b = version("b", "Luna", "Haiku");
+  const favorOnly = { ...a, id: "f", favor: "cost" as const };
+
+  it("is the newest switch of live or the fallback a person made", () => {
+    const chose = new Date(2000);
+    expect(
+      modelsChosenAt([
+        // Newest first: a favor change, a deploy, and a system switch don't count.
+        entry({
+          from: b,
+          to: { ...b, id: "f2", favor: "cost" },
+          createdAt: new Date(5000),
+        }),
+        entry({ kind: "DEPLOY", from: a, to: b, createdAt: new Date(4000) }),
+        entry({ by: null, from: a, to: b, createdAt: new Date(3000) }),
+        entry({ kind: "PROMOTE", from: a, to: b, createdAt: chose }),
+        entry({ from: a, to: favorOnly, createdAt: new Date(1000) }),
+      ]),
+    ).toEqual(chose);
+  });
+  it("counts a rollback and a first version, and is null with none", () => {
+    expect(
+      modelsChosenAt([
+        entry({ kind: "ROLLBACK", from: b, to: a, createdAt: new Date(7) }),
+      ]),
+    ).toEqual(new Date(7));
+    expect(modelsChosenAt([entry({ to: a, createdAt: new Date(9) })])).toEqual(
+      new Date(9),
+    );
+    expect(modelsChosenAt([])).toBeNull();
   });
 });
 

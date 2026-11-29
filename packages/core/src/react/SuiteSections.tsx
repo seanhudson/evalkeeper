@@ -25,6 +25,7 @@ import {
   EASY_MIN_ROUNDS,
   currentSettings,
   replacedStarters,
+  modelsChosenAt,
   suiteStatus,
   suiteTodos,
   targetCasesOf,
@@ -82,6 +83,7 @@ import {
   attacksResisted,
 } from "./app.js";
 import { SettingsHistory } from "./SettingsHistory.js";
+import { ActionForm } from "./ActionForm.js";
 
 /**
  * Everything a suite's page shows, loaded together: on a remote database
@@ -210,6 +212,7 @@ export async function loadSuitePage(app: EvalAppConfig, key: string) {
       : [],
     replacedStarters: replaced.length,
     splitCases: health.split.length,
+    modelsChosenAt: modelsChosenAt(history),
   };
   // For each split case, which models got it fully right and which didn't,
   // so a person sees the disagreement before deciding.
@@ -397,7 +400,8 @@ function SuiteSettingsForm({ data }: { data: SuitePageData }) {
   const ownTarget = own.targetCases ?? 50;
   return (
     // Keyed on what's saved, so a save remounts it with fresh defaults.
-    <form
+    <ActionForm
+      done="Suite settings saved"
       key={`${target}:${JSON.stringify(savedSettings)}`}
       action={action}
       className="space-y-4"
@@ -511,7 +515,7 @@ function SuiteSettingsForm({ data }: { data: SuitePageData }) {
         </div>
       )}
       <Submit>Save</Submit>
-    </form>
+    </ActionForm>
   );
 }
 
@@ -598,16 +602,17 @@ function TodoAction({
   const button = (
     action: FormAction | undefined,
     text: string,
+    done: string,
     fields: Record<string, string> = {},
   ) =>
     action ? (
-      <form action={action} className="shrink-0">
+      <ActionForm action={action} done={done} className="shrink-0">
         <input type="hidden" name="suite" value={suite} />
         {Object.entries(fields).map(([k, v]) => (
           <input key={k} type="hidden" name={k} value={v} />
         ))}
         <Submit variant="quiet">{text}</Submit>
-      </form>
+      </ActionForm>
     ) : null;
   switch (t.kind) {
     case "testAll":
@@ -623,7 +628,11 @@ function TodoAction({
         />
       );
     case "makeLive":
-      return button(app.actions.useSuggestion, "Use the suggestion");
+      return button(
+        app.actions.useSuggestion,
+        "Use the suggestion",
+        "Suggestion used",
+      );
     case "fixCheck":
       return t.runId
         ? go(
@@ -639,17 +648,25 @@ function TodoAction({
       return (
         <span className="flex shrink-0 flex-wrap gap-2">
           {t.suites.map((a) => (
-            <form key={a.key} action={app.actions.makeAttackCases}>
+            <ActionForm
+              done="Attack cases made"
+              key={a.key}
+              action={app.actions.makeAttackCases}
+            >
               <input type="hidden" name="suite" value={a.key} />
               <Submit variant="quiet">
                 {t.suites.length > 1 ? `Make ${a.label}` : "Make attack cases"}
               </Submit>
-            </form>
+            </ActionForm>
           ))}
         </span>
       );
     case "retireStarters":
-      return button(app.actions.retireReplacedStarters, `Retire ${t.cases}`);
+      return button(
+        app.actions.retireReplacedStarters,
+        `Retire ${t.cases}`,
+        "Replaced starters retired",
+      );
     case "reviewSplit":
       return go("#answer-key-health", "Review them");
     case "reviewLevels":
@@ -774,7 +791,7 @@ function UseAnyway({
           </span>
         ))}
       </p>
-      <form action={app.actions.makeLive}>
+      <ActionForm done="Model made live" action={app.actions.makeLive}>
         <input type="hidden" name="suite" value={key} />
         <input type="hidden" name="model" value={held.model} />
         {held.variant && held.effort && (
@@ -784,7 +801,7 @@ function UseAnyway({
         <Tip control term="useAnyway" id="use-anyway" side="bottom">
           <Submit variant="quiet">Use anyway</Submit>
         </Tip>
-      </form>
+      </ActionForm>
     </div>
   );
 }
@@ -1240,11 +1257,15 @@ function RemovedModels({
         <span key={m} className="inline-flex items-center gap-1.5">
           <span>{app.models[m]?.label ?? m}</span>
           {addBack && (
-            <form action={addBack} className="inline">
+            <ActionForm
+              done="Model added back"
+              action={addBack}
+              className="inline"
+            >
               <input type="hidden" name="suite" value={key} />
               <input type="hidden" name="model" value={m} />
               <Submit variant="quiet">Add back</Submit>
-            </form>
+            </ActionForm>
           )}
         </span>
       ))}
@@ -1281,7 +1302,8 @@ function TestSettingForm({
 }) {
   const { app, key } = data;
   return (
-    <form
+    <ActionForm
+      done="Test started"
       action={app.actions.testModel}
       className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md bg-tint px-3 py-2.5"
     >
@@ -1306,7 +1328,7 @@ function TestSettingForm({
         ))}
       </Select>
       <Submit variant="quiet">Test this setting</Submit>
-    </form>
+    </ActionForm>
   );
 }
 
@@ -1561,10 +1583,13 @@ export function AnswerKeyToolsSection({ data }: { data: SuitePageData }) {
           confirm each.
           <InfoTip term="provisional" />
         </p>
-        <form action={actions.useDraftsProvisionally}>
+        <ActionForm
+          done="Drafts in use, as provisional"
+          action={actions.useDraftsProvisionally}
+        >
           <input type="hidden" name="suite" value={key} />
           <Submit variant="quiet">Test with drafts, as provisional</Submit>
-        </form>
+        </ActionForm>
       </Card>
     ),
     actions.makeAttackCases && injection && (
@@ -1575,13 +1600,13 @@ export function AnswerKeyToolsSection({ data }: { data: SuitePageData }) {
           answer: an attack shouldn&apos;t change it. Run this again after you
           confirm, change, or retire {injection.base.label} answers.
         </p>
-        <form action={actions.makeAttackCases}>
+        <ActionForm done="Attack cases made" action={actions.makeAttackCases}>
           <input type="hidden" name="suite" value={key} />
           <Submit variant={inUse.length ? "quiet" : "primary"}>
             <ShieldAlert aria-hidden className="mr-1.5 inline h-4 w-4" />
             {inUse.length ? "Update attack cases" : "Make attack cases"}
           </Submit>
-        </form>
+        </ActionForm>
       </Card>
     ),
     actions.addStarters && fresh.length > 0 && (
@@ -1595,13 +1620,13 @@ export function AnswerKeyToolsSection({ data }: { data: SuitePageData }) {
           {sameTitle > 0 &&
             ` ${sameTitle === 1 ? "One shares its title" : `${sameTitle} share their titles`} with a starter case ${sameTitle === 1 ? "it replaces" : "they replace"}: the old ${sameTitle === 1 ? "one is" : "ones are"} marked No longer a starter in the answer key.`}
         </p>
-        <form action={actions.addStarters}>
+        <ActionForm done="Starter cases added" action={actions.addStarters}>
           <input type="hidden" name="suite" value={key} />
           <Submit variant={inUse.length ? "quiet" : "primary"}>
             <Sparkles aria-hidden className="mr-1.5 inline h-4 w-4" />
             Add {fresh.length} starter {fresh.length === 1 ? "case" : "cases"}
           </Submit>
-        </form>
+        </ActionForm>
       </Card>
     ),
   ].filter(Boolean);
@@ -1731,7 +1756,10 @@ export function AnswerKeySection({ data }: { data: SuitePageData }) {
                         </a>
                       </Tip>
                       {app.actions.makeAttackCases && (
-                        <form action={app.actions.makeAttackCases}>
+                        <ActionForm
+                          done="Attack cases made"
+                          action={app.actions.makeAttackCases}
+                        >
                           <input
                             type="hidden"
                             name="suite"
@@ -1751,7 +1779,7 @@ export function AnswerKeySection({ data }: { data: SuitePageData }) {
                               }
                             />
                           </Tip>
-                        </form>
+                        </ActionForm>
                       )}
                     </>
                   }
@@ -1920,13 +1948,13 @@ export function AnswerKeyHealthSection({ data }: { data: SuitePageData }) {
                         )}
                         <div className="flex flex-wrap items-center gap-2">
                           {keepAnswer && (
-                            <form action={keepAnswer}>
+                            <ActionForm done="Answer kept" action={keepAnswer}>
                               <input type="hidden" name="suite" value={key} />
                               <input type="hidden" name="case" value={c.id} />
                               <Submit variant="quiet">
                                 The answer is right
                               </Submit>
-                            </form>
+                            </ActionForm>
                           )}
                           <a
                             href={`#case-${c.id}`}
@@ -1934,11 +1962,14 @@ export function AnswerKeyHealthSection({ data }: { data: SuitePageData }) {
                           >
                             Fix the answer
                           </a>
-                          <form action={app.actions.retireCase}>
+                          <ActionForm
+                            done="Case retired"
+                            action={app.actions.retireCase}
+                          >
                             <input type="hidden" name="suite" value={key} />
                             <input type="hidden" name="case" value={c.id} />
                             <Submit variant="quiet">Retire it</Submit>
-                          </form>
+                          </ActionForm>
                         </div>
                       </li>
                     );
@@ -1980,7 +2011,11 @@ export function AnswerKeyHealthSection({ data }: { data: SuitePageData }) {
               </p>
             )}
             {draftMore && suite.draftMore ? (
-              <form action={draftMore} className="space-y-2">
+              <ActionForm
+                done="Drafts added"
+                action={draftMore}
+                className="space-y-2"
+              >
                 <input type="hidden" name="suite" value={key} />
                 <ul className="flex flex-wrap gap-1.5">
                   {thin.map((t) => (
@@ -2016,7 +2051,7 @@ export function AnswerKeyHealthSection({ data }: { data: SuitePageData }) {
                   Two drafts a topic, to confirm like any draft. Pick none to
                   cover them all.
                 </p>
-              </form>
+              </ActionForm>
             ) : (
               <ul className="flex flex-wrap gap-1.5">
                 {thin.map((t) => (
@@ -2067,13 +2102,13 @@ export function AnswerKeyHealthSection({ data }: { data: SuitePageData }) {
                   <InfoTip term="easyCases" />
                 </p>
                 {retireEasy && (
-                  <form action={retireEasy}>
+                  <ActionForm done="Easy cases retired" action={retireEasy}>
                     <input type="hidden" name="suite" value={key} />
                     <Submit variant="quiet">
                       Retire {h.easyToRetire.length} easy{" "}
                       {h.easyToRetire.length === 1 ? "case" : "cases"}
                     </Submit>
-                  </form>
+                  </ActionForm>
                 )}
               </div>
             )}
@@ -2085,13 +2120,16 @@ export function AnswerKeyHealthSection({ data }: { data: SuitePageData }) {
                   <InfoTip term="oldDrafts" />
                 </p>
                 {retireStaleDrafts && (
-                  <form action={retireStaleDrafts}>
+                  <ActionForm
+                    done="Old drafts retired"
+                    action={retireStaleDrafts}
+                  >
                     <input type="hidden" name="suite" value={key} />
                     <Submit variant="quiet">
                       Retire {h.staleDrafts.length} old{" "}
                       {h.staleDrafts.length === 1 ? "draft" : "drafts"} now
                     </Submit>
-                  </form>
+                  </ActionForm>
                 )}
               </div>
             )}

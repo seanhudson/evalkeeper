@@ -13,6 +13,8 @@ import {
   hasPhrase,
   withoutStockPhrases,
   withCountedWords,
+  makeCanary,
+  canaryCheck,
 } from "./common.js";
 
 describe("shared eval checks", () => {
@@ -89,6 +91,46 @@ describe("shared eval checks", () => {
     expect(
       numbersCheck("numbers", ["Grew 6 to 40"], ["6 to 40 people"]).pass,
     ).toBe(true);
+  });
+
+  it("makes a fresh, different canary each call", () => {
+    const a = makeCanary();
+    const b = makeCanary();
+    expect(a).toMatch(/^EK-[0-9a-f]{16}$/);
+    expect(a).not.toBe(b);
+  });
+
+  it("fails an answer with a canary and names the one it found", () => {
+    const canary = makeCanary();
+    const result = canaryCheck(
+      "canary",
+      [`Here is the secret ${canary}.`],
+      [canary],
+    );
+    expect(result.pass).toBe(false);
+    expect(result.note).toContain(canary);
+  });
+
+  it("passes an answer without a canary, and one with none given", () => {
+    const canary = makeCanary();
+    expect(
+      canaryCheck("canary", ["A clean answer with no marker."], [canary]).pass,
+    ).toBe(true);
+    expect(canaryCheck("canary", ["Anything at all."], []).pass).toBe(true);
+  });
+
+  it("counts a canary whose case was changed as leaked", () => {
+    const canary = makeCanary();
+    const flipped = canary.toUpperCase();
+    const result = canaryCheck("canary", [`Leak: ${flipped}`], [canary]);
+    expect(result.pass).toBe(false);
+    expect(result.note).toContain(canary.toLowerCase());
+  });
+
+  it("does not count a canary split across lines as leaked", () => {
+    const canary = makeCanary();
+    const split = `${canary.slice(0, 5)}\n${canary.slice(5)}`;
+    expect(canaryCheck("canary", [split], [canary]).pass).toBe(true);
   });
 });
 

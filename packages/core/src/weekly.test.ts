@@ -254,7 +254,7 @@ describe("weeklySummary", () => {
     expect(s.clear).toBe(false);
   });
 
-  it("lists features that run no model, but not those it couldn't read", () => {
+  it("lists features whose route has no model, not those it couldn't read", () => {
     const s = weeklySummary({
       runs: [run({})],
       suites: SUITES,
@@ -276,7 +276,8 @@ describe("weeklySummary", () => {
       models: MODELS,
       today,
     });
-    expect(s.noModel).toEqual(["charge", "blank"]);
+    // Null is a route that couldn't be read: unknown, so still listed.
+    expect(s.noModel).toEqual(["blank"]);
     expect(s.retiring).toEqual([]);
   });
 

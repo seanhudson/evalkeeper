@@ -62,9 +62,9 @@ export type WeeklySummary = {
    */
   drafted: { suite: string; label: string; count: number; waiting: number }[];
   /**
-   * The app's `features` that run no model (a credit charge with no AI
-   * call, say): there's nothing to eval, so the hub leaves them out of
-   * No eval yet.
+   * The app's `features` whose route has an empty model (a credit charge
+   * with no AI call, say): there's nothing to eval, so the hub leaves them
+   * out of No eval yet.
    */
   noModel: string[];
   /** Ran, and nothing needs a look. */
@@ -99,8 +99,8 @@ export function weeklySummary(args: {
    */
   features?: { operation: string; label: string }[] | undefined;
   /**
-   * Each operation's live and fallback model; null, or an empty model, for
-   * an operation that runs none.
+   * Each operation's live and fallback model: an empty model for an
+   * operation that runs none, null or missing when it couldn't be read.
    */
   routes: Record<
     string,
@@ -208,12 +208,12 @@ export function weeklySummary(args: {
         });
     }
   }
-  // Unknown (not in routes) is not the same as none: only a route read as
-  // null or with no model counts.
+  // Only a route read with an empty model counts: one that couldn't be
+  // read (null or missing) is unknown, and stays listed.
   const noModel = untested
     .filter((f) => {
       const route = args.routes[f.operation];
-      return route === null || (route !== undefined && !route.model);
+      return route != null && !route.model;
     })
     .map((f) => f.operation);
 

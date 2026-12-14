@@ -64,7 +64,7 @@ describe("the screens' configuration", () => {
     expect(weekly).toMatchObject({ drift: [], failed: [] });
   });
 
-  it("reads every feature's route, and a router that throws means no model", async () => {
+  it("reads every feature's route; a router that throws leaves a feature listed", async () => {
     const asked: string[] = [];
     const weekly = await loadWeekly(
       app({
@@ -75,19 +75,20 @@ describe("the screens' configuration", () => {
           { operation: "triage_op", label: "Triage" },
           { operation: "search", label: "Search" },
           { operation: "charge", label: "Charge" },
+          { operation: "unset", label: "Unset" },
         ],
         routeFor: async (op: string) => {
           asked.push(op);
-          if (op === "charge") throw new Error("No model configured");
+          if (op === "unset") throw new Error("No settings yet");
           return {
-            model: op === "search" ? "old" : "m",
+            model: op === "search" ? "old" : op === "charge" ? "" : "m",
             fallbackModel: null,
             reasoningEffort: null,
           };
         },
       }),
     );
-    expect(asked.sort()).toEqual(["charge", "search", "triage_op"]);
+    expect(asked.sort()).toEqual(["charge", "search", "triage_op", "unset"]);
     expect(weekly.retiring.map((r) => [r.operation, r.suite])).toEqual([
       ["search", null],
     ]);

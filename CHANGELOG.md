@@ -22,8 +22,8 @@ upgrade` after installing; the first run, with no record yet, puts the
 
 - The weekly check warns about retiring live and fallback models on every
   feature in `features`, not only those with a suite, and No eval yet
-  leaves out features that run no model (`routeFor` throws or returns no
-  model). `WeeklySummary.retiring` entries gain `operation`, and their
+  leaves out features whose route has an empty model (a `routeFor` that
+  throws leaves a feature listed). `WeeklySummary.retiring` entries gain `operation`, and their
   `suite` is null for a feature with no eval: a page of your own that
   links each one to its suite should check for null first.
 

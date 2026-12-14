@@ -116,21 +116,27 @@ export function WeeklyCheck({
             ))}
             {weekly.retiring.map((r) => (
               <li
-                key={`retiring-${r.suite}-${r.role}`}
+                key={`retiring-${r.suite ?? r.operation}-${r.role}`}
                 className="flex flex-wrap items-baseline gap-2"
               >
                 <Chip tone="warn">Retiring</Chip>
                 <span>
                   {r.model}, the {r.role} model for{" "}
-                  <Link
-                    href={evalsPath(app, r.suite)}
-                    className={`font-medium ${LINK}`}
-                  >
-                    {r.label}
-                  </Link>
+                  {r.suite ? (
+                    <Link
+                      href={evalsPath(app, r.suite)}
+                      className={`font-medium ${LINK}`}
+                    >
+                      {r.label}
+                    </Link>
+                  ) : (
+                    <span className="font-medium">{r.label}</span>
+                  )}
                   , retires {r.when}
-                  {r.days < 0 ? " (already)" : ` (in ${r.days} days)`}. Pick
-                  another on its suite page.
+                  {r.days < 0 ? " (already)" : ` (in ${r.days} days)`}.{" "}
+                  {r.suite
+                    ? "Pick another on its suite page."
+                    : "It has no eval, so pick another where your app sets its models."}
                 </span>
               </li>
             ))}

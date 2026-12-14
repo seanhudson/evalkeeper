@@ -394,6 +394,36 @@ describe("baselines", () => {
     expect(matcher?.test?.stale).toBe(false);
     expect(rows.find((r) => r.model === "model-a")?.baseline).toBe(false);
   });
+
+  it("lets code be the fallback only when the app lists it as one", async () => {
+    const options = (fallbackModel: string | null) => ({
+      models: {
+        "model-a": { label: "Model A", provider: "acme" },
+        "model-b": { label: "Model B", provider: "other" },
+        matcher: { label: "Matcher (code)", provider: "app", baseline: true },
+      },
+      route: () => ({ model: "model-a", fallbackModel, reasoningEffort: null }),
+      candidates: () => ({
+        models: ["model-a", "matcher"],
+        fallbackModels: ["model-b", "matcher"],
+      }),
+    });
+    const rowOf = async (fallbackModel: string | null) => {
+      const { runner } = await setup(["a", "b", "c"], options(fallbackModel));
+      return (await runner.board("upper")).rows.find(
+        (r) => r.model === "matcher",
+      );
+    };
+    expect(await rowOf(null)).toMatchObject({
+      canMakeLive: false,
+      canMakeFallback: true,
+    });
+    // Already the fallback: nothing to make it.
+    expect(await rowOf("matcher")).toMatchObject({
+      fallback: true,
+      canMakeFallback: false,
+    });
+  });
 });
 
 describe("output cap", () => {

@@ -1,9 +1,11 @@
 /**
- * The `evalkeeper` command: `npx @crowandraven/evalkeeper add pages`, and
- * `migration` for Evalkeeper's tables.
+ * The `evalkeeper` command: `npx @crowandraven/evalkeeper add pages`,
+ * `upgrade` to bring the copied files to a new release, and `migration`
+ * for Evalkeeper's tables.
  *
  * @module evalkeeper/cli
  */
+import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { addPages, nextSteps, type AddPagesOptions } from "./addPages.js";
@@ -13,6 +15,7 @@ import {
   writeMigration,
   type PrismaExec,
 } from "./migration.js";
+import { NEW_SUFFIX, upgrade, type UpgradeAction } from "./upgrade.js";
 
 /** The `evalkeeper` command. */
 
@@ -21,6 +24,7 @@ export const HELP = `Usage: npx @crowandraven/evalkeeper <command> [options]
 
 Commands:
   add pages   Write Evalkeeper's pages and their glue into your Next.js app
+  upgrade     Bring the files add pages wrote up to this version
   migration   Bring your copy of Evalkeeper's tables up to this version
 
 add pages writes a short route file for each of Evalkeeper's eval pages, and
@@ -40,6 +44,17 @@ Options:
   --dry-run       Show what would be written, and write nothing
   --help          Show this
 
+upgrade replaces each copied file you never edited with this version's.
+A file you edited stays as it is, with the new one beside it (ending in
+${NEW_SUFFIX}) for you to merge. It never touches lib/evalkeeper/index.ts
+or appComponents.tsx. It remembers what it wrote in
+lib/evalkeeper/evalkeeper-files.json; commit that file. Then run migration.
+
+Options:
+  --base <path>   Where the pages live, the first time (default: evals)
+  --alias, --root As for add pages, the first time
+  --dry-run       Show what would change, and write nothing
+
 migration writes Evalkeeper's models to evalkeeper.prisma beside your
 Prisma schema (moving any you pasted into your own schema there), and
 the SQL that brings your tables up to this version, from the schema
@@ -57,6 +72,15 @@ Options:
 function packageDir(): string {
   // dist/cli/main.js → the package root.
   return join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+}
+
+/** This package's version, from its package.json. */
+function versionOf(pkg: string): string {
+  return (
+    JSON.parse(readFileSync(join(pkg, "package.json"), "utf8")) as {
+      version: string;
+    }
+  ).version;
 }
 
 /** The command line, read. */
@@ -133,6 +157,7 @@ export function run(
     return 0;
   }
   if (args.command.join(" ") === "migration") return migration(args, io);
+  if (args.command.join(" ") === "upgrade") return upgradeCommand(args, io);
   if (args.command.join(" ") !== "add pages") {
     io.error(`Unknown command "${args.command.join(" ")}".`);
     io.error(HELP);
@@ -154,6 +179,7 @@ export function run(
       cwd: io.cwd,
       templatesDir: join(pkg, "templates"),
       starterFile: join(pkg, "starter", "index.ts"),
+      version: versionOf(pkg),
     });
     const verb = { write: "wrote", overwrite: "overwrote", skip: "skipped" };
     io.log(
@@ -177,6 +203,85 @@ export function run(
     io.log("\nNext:");
     for (const [i, step] of nextSteps(result).entries())
       io.log(`  ${i + 1}. ${step}`);
+    return 0;
+  } catch (e) {
+    io.error(e instanceof Error ? e.message : String(e));
+    return 1;
+  }
+}
+
+/** How each upgrade action reads, in the order they're listed. */
+const UPGRADE_LINES: Record<UpgradeAction, string> = {
+  review: "review",
+  updated: "updated",
+  added: "added",
+  retired: "retired",
+  removed: "removed",
+  missing: "missing",
+  kept: "kept",
+  current: "current",
+};
+
+/** `upgrade`: brings the copied files to this version. */
+function upgradeCommand(args: Args, io: Parameters<typeof run>[1]): number {
+  const pkg = io.pkgDir ?? packageDir();
+  try {
+    const r = upgrade({
+      cwd: io.cwd,
+      templatesDir: join(pkg, "templates"),
+      starterFile: join(pkg, "starter", "index.ts"),
+      version: versionOf(pkg),
+      base: args.base,
+      alias: args.alias,
+      root: args.root,
+      dryRun: args.dryRun,
+    });
+    if (r.from === null && r.files.every((f) => f.action === "missing")) {
+      io.error(
+        `No Evalkeeper pages at /${r.base}. Pass --base with where they live, such as --base admin/evals.`,
+      );
+      return 1;
+    }
+    io.log(
+      `${args.dryRun ? "Dry run: nothing written. " : ""}Evalkeeper's files: ${r.from ?? "no record yet"} → ${r.to}`,
+    );
+    const order = Object.keys(UPGRADE_LINES) as UpgradeAction[];
+    const shown = r.files
+      .filter((f) => f.action !== "current")
+      .sort((a, b) => order.indexOf(a.action) - order.indexOf(b.action));
+    for (const f of shown)
+      io.log(`  ${UPGRADE_LINES[f.action].padEnd(10)} ${f.path}`);
+    const current = r.files.length - shown.length;
+    if (current) io.log(`  ${current} already current.`);
+    const count = (a: UpgradeAction) =>
+      r.files.filter((f) => f.action === a).length;
+    const steps = [
+      ...(count("review")
+        ? [
+            `Merge each ${NEW_SUFFIX} file into the file beside it, keeping your changes, then delete it.${r.from === null ? " With no record yet, every file that differs is listed, edited or just older." : ""}`,
+          ]
+        : []),
+      ...(count("retired")
+        ? [
+            "Delete the retired files once nothing imports them: this version no longer ships them.",
+          ]
+        : []),
+      ...(count("missing")
+        ? [
+            "The missing files aren't in your app: add pages --only <name> adds one you want.",
+          ]
+        : []),
+      ...(r.needs.length
+        ? [
+            `These import ${r.needs.join(", ")}, which your app doesn't have: add pages --only adds them.`,
+          ]
+        : []),
+      "Run npx @crowandraven/evalkeeper migration for the tables.",
+      `Read what changed: https://github.com/seanhudson/evalkeeper/blob/main/CHANGELOG.md`,
+      ...(args.dryRun ? [] : ["Commit lib/evalkeeper/evalkeeper-files.json."]),
+    ];
+    io.log("\nNext:");
+    for (const [i, step] of steps.entries()) io.log(`  ${i + 1}. ${step}`);
     return 0;
   } catch (e) {
     io.error(e instanceof Error ? e.message : String(e));

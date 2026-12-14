@@ -416,9 +416,14 @@ export function suggest<R extends SuggestRow>(
     }
   }
 
-  // Fallback: the most accurate from another provider, at the operation's
-  // setting (the setting is shared, so setting rows don't qualify).
+  // Fallback: code the app chose as the fallback stays, since it answers
+  // when every provider is down; otherwise the most accurate from another
+  // provider, at the operation's setting (the setting is shared, so setting
+  // rows don't qualify).
+  const codeFallback =
+    rows.find((r) => r.fallback && isBaseline(models, r.model)) ?? null;
   const fallback =
+    codeFallback ??
     tested
       .filter(
         (r) =>
@@ -433,8 +438,13 @@ export function suggest<R extends SuggestRow>(
           serious(a) - serious(b) ||
           (underAttack(a) ?? Infinity) - (underAttack(b) ?? Infinity) ||
           cost(a) - cost(b),
-      )[0] ?? null;
-  if (fallback) {
+      )[0] ??
+    null;
+  if (codeFallback)
+    reasons.push(
+      `Fallback: ${codeFallback.label} stays. It's code, so it still answers when every provider is down.`,
+    );
+  else if (fallback) {
     const a = underAttack(fallback);
     const attacked = !weighAttacks
       ? ""

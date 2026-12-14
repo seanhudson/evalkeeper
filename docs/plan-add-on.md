@@ -159,6 +159,12 @@ anything, and proposes:
 It shows the plan, writes only what the person accepts, and leaves the
 rest as next steps.
 
+**Dropped (December 2026).** Finding an app's router, admin check, and
+eval data in code Evalkeeper has never seen is guesswork that differs in
+every app, and the part that can be found reliably (the alias and the
+app folder) is what `add pages` and [Adding it to your
+app](adding-to-your-app.md) already cover.
+
 ## Upgrades
 
 `npm install @crowandraven/evalkeeper@latest`, then `npx
@@ -166,6 +172,11 @@ rest as next steps.
 generated glue, prints any migration SQL, and lists what the release
 changed. An app owns only its wiring, its provider, its slots, and its
 suites, so there's nothing to merge.
+
+**As built:** `upgrade` updates the files `add pages` wrote, from a
+record of what it wrote, and puts the new one beside any file the app
+edited rather than merging. `migration` still does the tables, and the
+changelog says what changed.
 
 ## Docs
 
@@ -201,7 +212,7 @@ docs for the version it's on.
    off copied pages onto them.
 4. **One schema file and `evalkeeper migration`.** Then `moveIn`, tried
    on a copy of an app's real data before any production move.
-5. **`init` and `upgrade`.**
+5. **`upgrade`** (`init` was dropped; see above).
 6. **Docs,** written alongside steps 1 through 5 and published with each
    release.
 7. **Features apps built for themselves, done once here:** testing a

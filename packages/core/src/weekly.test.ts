@@ -225,6 +225,73 @@ describe("weeklySummary", () => {
     expect(s.retiring[0]?.days).toBe(41);
   });
 
+  it("warns about retiring models on features no suite tests, once each", () => {
+    const s = weeklySummary({
+      runs: [run({})],
+      suites: SUITES,
+      features: [
+        // A suite tests it: reported once, with its suite.
+        { operation: "triage", label: "Triage feature" },
+        { operation: "search", label: "Search" },
+        { operation: "search", label: "Search again" },
+        { operation: "draft", label: "Draft" },
+      ],
+      routes: {
+        triage: { model: "old", fallbackModel: null },
+        summary: { model: "live", fallbackModel: null },
+        search: { model: "live", fallbackModel: "old" },
+        draft: { model: "later", fallbackModel: null },
+      },
+      models: MODELS,
+      today,
+    });
+    expect(
+      s.retiring.map((r) => [r.operation, r.suite, r.label, r.role]),
+    ).toEqual([
+      ["triage", "triage", "Triage", "live"],
+      ["search", null, "Search", "fallback"],
+    ]);
+    expect(s.clear).toBe(false);
+  });
+
+  it("lists features that run no model, but not those it couldn't read", () => {
+    const s = weeklySummary({
+      runs: [run({})],
+      suites: SUITES,
+      features: [
+        { operation: "charge", label: "Charge" },
+        { operation: "blank", label: "Blank" },
+        { operation: "unknown", label: "Unknown" },
+        { operation: "search", label: "Search" },
+        // A suite's operation never counts, even with no model.
+        { operation: "summary", label: "Summary" },
+      ],
+      routes: {
+        ...routes,
+        summary: null,
+        charge: null,
+        blank: { model: "", fallbackModel: null },
+        search: { model: "live", fallbackModel: null },
+      },
+      models: MODELS,
+      today,
+    });
+    expect(s.noModel).toEqual(["charge", "blank"]);
+    expect(s.retiring).toEqual([]);
+  });
+
+  it("checks suites only without features", () => {
+    const s = weeklySummary({
+      runs: [run({})],
+      suites: SUITES,
+      routes: { ...routes, other: { model: "old", fallbackModel: null } },
+      models: MODELS,
+      today,
+    });
+    expect(s.retiring).toEqual([]);
+    expect(s.noModel).toEqual([]);
+  });
+
   it("shows only flagged thumbs, and is all clear when nothing needs a look", () => {
     const thumbs: ThumbsSummary[] = [
       {

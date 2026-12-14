@@ -179,7 +179,9 @@ export type RunnerOptions = {
   route?: (operation: string) => Route | Promise<Route>;
   /**
    * The models an operation may use: `models` can be live; `fallbackModels`
-   * (default: the same) can stand in during an outage.
+   * (default: the same) can stand in during an outage. A baseline (code)
+   * can be made the fallback only when listed here, in `fallbackModels`
+   * itself: then your router runs that code when the live model fails.
    */
   candidates?: (operation: string) => {
     models: string[];
@@ -1799,9 +1801,8 @@ export function createRunner(opts: RunnerOptions) {
     // score, so they leave every count read beside it too.
     const kept = new Set(listed.map((c) => c.id));
     const current = datasetVersion(cases);
-    const { models, fallbackModels = models } = opts.candidates(
-      suite.operation,
-    );
+    const chosen = opts.candidates(suite.operation);
+    const { models, fallbackModels = models } = chosen;
     const allowed = new Set([...models, ...fallbackModels]);
     const runs = (await store.listRuns(suite.key)).filter(
       (r) => r.set === "ALL" && allowed.has(r.model),
@@ -1986,9 +1987,13 @@ export function createRunner(opts: RunnerOptions) {
         // The person choosing decides: tested or not, failed answers or
         // not, same provider or not. The board shows the evidence, the
         // suggestion recommends, and the change records its score.
+        // Code may be the fallback only when the app names it in its own
+        // fallbackModels (not the default, the live list): its router then
+        // runs that code when every provider is down.
         canMakeFallback:
-          !baseline &&
-          fallbackModels.includes(model) &&
+          (baseline
+            ? Boolean(chosen.fallbackModels?.includes(model))
+            : fallbackModels.includes(model)) &&
           !variant &&
           model !== route.model &&
           model !== route.fallbackModel,

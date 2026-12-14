@@ -7,6 +7,26 @@ version may change an interface, and its entry says how to update.
 
 ## Unreleased
 
+- **`upgrade`** brings the files `add pages` wrote up to a new release.
+  It replaces each file you never edited, and leaves each one you edited
+  as it is with the new one beside it (`.evalkeeper-new`) to merge. It
+  never touches your wiring or `appComponents.tsx`. `add pages` now
+  keeps `lib/evalkeeper/evalkeeper-files.json`, the record `upgrade`
+  reads: commit it. **Update:** run `npx @crowandraven/evalkeeper
+upgrade` after installing; the first run, with no record yet, puts the
+  new file beside every file that differs rather than overwriting any.
+- **Code as the fallback.** A `baseline` listed in a feature's
+  `fallbackModels` can be made the fallback, and once it is, the
+  suggestion keeps it rather than suggesting a model. A baseline listed
+  only in `models` is unchanged: compared, never offered.
+
+- The weekly check warns about retiring live and fallback models on every
+  feature in `features`, not only those with a suite, and No eval yet
+  leaves out features that run no model (`routeFor` throws or returns no
+  model). `WeeklySummary.retiring` entries gain `operation`, and their
+  `suite` is null for a feature with no eval: a page of your own that
+  links each one to its suite should check for null first.
+
 ## 0.23.0 - 2026-11-29
 
 Needs attention means a real problem now, and every save says it worked.

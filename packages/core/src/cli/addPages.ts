@@ -6,6 +6,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { basename, dirname, join, posix, relative } from "node:path";
+import { readRecord, recordAfterAdd, writeRecord } from "./upgrade.js";
 
 /**
  * `npx @crowandraven/evalkeeper add pages`: copies the eval pages, components, and their
@@ -135,6 +136,11 @@ export type AddPagesOptions = {
    * then written only if it's named ("index").
    */
   only?: string[];
+  /**
+   * This package's version: when given, a real run also keeps the record
+   * `upgrade` reads (`lib/evalkeeper/evalkeeper-files.json`).
+   */
+  version?: string;
 };
 
 /** One file the command would write, overwrite, or leave alone. */
@@ -346,13 +352,26 @@ export function planAddPages(o: AddPagesOptions): {
 /** Writes the plan (unless it's a dry run) and returns it. */
 export function addPages(o: AddPagesOptions) {
   const result = planAddPages(o);
-  if (!o.dryRun)
-    for (const f of result.files) {
-      if (f.action === "skip") continue;
-      const dest = join(o.cwd, f.path);
-      mkdirSync(dirname(dest), { recursive: true });
-      writeFileSync(dest, f.contents);
-    }
+  if (o.dryRun) return result;
+  for (const f of result.files) {
+    if (f.action === "skip") continue;
+    const dest = join(o.cwd, f.path);
+    mkdirSync(dirname(dest), { recursive: true });
+    writeFileSync(dest, f.contents);
+  }
+  if (o.version)
+    writeRecord(
+      o.cwd,
+      recordAfterAdd(readRecord(o.cwd, result.root), {
+        version: o.version,
+        base: result.base,
+        alias: result.alias,
+        root: result.root,
+        cron: o.cron !== false,
+        only: o.only,
+        files: result.files,
+      }),
+    );
   return result;
 }
 

@@ -97,6 +97,19 @@ rises without the model getting any better. Pass your instructions' text
 to the runner, and the feature's page warns about any case whose words
 appear in them.
 
+**Put the facts an answer depends on in the case.** A price, a fee, or
+a policy changes, and a case that only asks "what does this bag cost?"
+goes stale the day it does. Give the case the fee table or policy text
+the model would see, and its answer stays right after the price
+changes. When the policy changes, add a case with the new text and
+leave the old one: it still tests whether the model can apply a
+policy. Keep a few cases that run your app's live lookup, since only
+they catch a broken search or an old document, and tag them
+(`pricing`, `policy`) so you can find and reconfirm them together when
+the facts change. A suite that searches the live web also needs
+`reuseAnswers: false` ([Answers that go
+stale](suites.md#answers-that-go-stale)).
+
 **Label every field.** People confirming answers weeks later forgot what
 a field meant. Give every input and answer field a plain label and help.
 

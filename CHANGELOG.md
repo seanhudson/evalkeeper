@@ -7,25 +7,46 @@ version may change an interface, and its entry says how to update.
 
 ## Unreleased
 
+## 0.24.0 - 2026-12-14
+
+One command upgrades the files `add pages` wrote, code can be a
+feature's fallback, and the weekly check catches retiring models on
+features that have no suite yet.
+
+Update:
+
+- After installing, run `npx @crowandraven/evalkeeper upgrade`. The
+  first run, with no record yet, can't tell your edits from older
+  copies, so it writes the new file beside every file that differs
+  (ending in `.evalkeeper-new`) and overwrites none. Merge those, delete
+  them, and commit `lib/evalkeeper/evalkeeper-files.json`.
+- No migration: the tables don't change.
+- A page of your own that reads `WeeklySummary.retiring` and links each
+  entry to its suite should check `suite` for null first.
+
+### Added
+
 - **`upgrade`** brings the files `add pages` wrote up to a new release.
   It replaces each file you never edited, and leaves each one you edited
-  as it is with the new one beside it (`.evalkeeper-new`) to merge. It
-  never touches your wiring or `appComponents.tsx`. `add pages` now
+  as it is, with the new one beside it to merge. It adds new files,
+  lists ones the release no longer ships, leaves out ones you deleted,
+  and never touches your wiring or `appComponents.tsx`. `add pages` now
   keeps `lib/evalkeeper/evalkeeper-files.json`, the record `upgrade`
-  reads: commit it. **Update:** run `npx @crowandraven/evalkeeper
-upgrade` after installing; the first run, with no record yet, puts the
-  new file beside every file that differs rather than overwriting any.
+  reads.
 - **Code as the fallback.** A `baseline` listed in a feature's
   `fallbackModels` can be made the fallback, and once it is, the
   suggestion keeps it rather than suggesting a model. A baseline listed
   only in `models` is unchanged: compared, never offered.
 
-- The weekly check warns about retiring live and fallback models on every
-  feature in `features`, not only those with a suite, and No eval yet
-  leaves out features whose route has an empty model (a `routeFor` that
-  throws leaves a feature listed). `WeeklySummary.retiring` entries gain `operation`, and their
-  `suite` is null for a feature with no eval: a page of your own that
-  links each one to its suite should check for null first.
+### Changed
+
+- The weekly check warns about retiring live and fallback models on
+  every feature in `features`, not only those with a suite.
+  `WeeklySummary.retiring` entries gain `operation`, and their `suite`
+  is null for a feature with no eval.
+- No eval yet leaves out features whose route has an empty model (a
+  credit charge with no AI call, say). A `routeFor` that throws leaves a
+  feature listed.
 
 ## 0.23.0 - 2026-11-29
 

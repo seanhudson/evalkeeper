@@ -116,17 +116,17 @@ export const MODELS: ModelCatalog = {
 };
 ```
 
-| Field                                      | What it's for                                                                                                                             |
-| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `label`                                    | The name people see on the board                                                                                                          |
-| `provider`                                 | Who serves it. The suggested fallback always comes from a different provider than live                                                    |
-| `inputPer1M`, `outputPer1M`                | Price in US dollars per million tokens, from the provider's pricing page                                                                  |
-| `cachedInputPer1M`, `cacheWriteInputPer1M` | Prompt-cache prices, where the provider has them. Left out, cached input is priced as normal input, which overstates rather than flatters |
-| `source`                                   | Where the price came from and when, so anyone can check it                                                                                |
-| `efforts`                                  | The reasoning settings it accepts, lowest first                                                                                           |
-| `retiring`                                 | When the provider retires it (`"2027-06"`). A retiring model is never suggested, and the weekly check warns while one is live             |
-| `decisions`                                | For decision models: `"native"` or `"prompted"`                                                                                           |
-| `baseline`                                 | Code your app runs instead of a model, tested for comparison and never suggested                                                          |
+| Field                                      | What it's for                                                                                                                                                    |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `label`                                    | The name people see on the board                                                                                                                                 |
+| `provider`                                 | Who serves it. The suggested fallback always comes from a different provider than live                                                                           |
+| `inputPer1M`, `outputPer1M`                | Price in US dollars per million tokens, from the provider's pricing page                                                                                         |
+| `cachedInputPer1M`, `cacheWriteInputPer1M` | Prompt-cache prices, where the provider has them. Left out, cached input is priced as normal input, which overstates rather than flatters                        |
+| `source`                                   | Where the price came from and when, so anyone can check it                                                                                                       |
+| `efforts`                                  | The reasoning settings it accepts, lowest first                                                                                                                  |
+| `retiring`                                 | When the provider retires it (`"2027-06"`). A retiring model is never suggested, and the weekly check warns while one is live                                    |
+| `decisions`                                | For decision models: `"native"` or `"prompted"`                                                                                                                  |
+| `baseline`                                 | Code your app runs instead of a model, tested for comparison and never suggested as live; it can be the fallback ([Code as the fallback](#code-as-the-fallback)) |
 
 A model with no price still tests; its cost shows as unknown.
 
@@ -189,6 +189,26 @@ and says so, so a price set too low can't run on unnoticed
 such as a new model's first test with no price from you, stops once its
 new answers cost more than $5 (`noEstimateCeilingUsd`; null turns it
 off). Answers already given are reused at no cost when it runs again.
+
+## Code as the fallback
+
+When the live model fails, your app may run code instead of another
+model: a matcher, rules, or a fixed answer. Put that code on the board as
+a `baseline`, and list it in `fallbackModels` for the feature:
+
+```ts
+candidates: (operation) => ({
+  models: ["gpt-6-luna", "matcher"],
+  fallbackModels: ["claude-haiku-5-5", "matcher"],
+}),
+```
+
+Its row then offers **Make fallback**, and your router runs the code
+when its fallback is the baseline. Once code is the fallback, the
+suggestion keeps it: code still answers when every provider is down, so
+a model scoring higher isn't reason enough to swap it. A baseline listed
+only in `models` stays on the board for comparison, and is never offered
+as live or as the fallback.
 
 ## Which models are offered
 

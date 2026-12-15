@@ -287,7 +287,10 @@ function NoSuites() {
 export function NoEvalYet({ data }: { data: HubData }) {
   const { app } = data;
   const tested = new Set(app.suites.map((s) => s.operation));
-  const gaps = (app.features ?? []).filter((f) => !tested.has(f.operation));
+  const noModel = new Set(data.weekly.noModel);
+  const gaps = (app.features ?? []).filter(
+    (f) => !tested.has(f.operation) && !noModel.has(f.operation),
+  );
   if (!gaps.length) return null;
   return (
     <section aria-labelledby="no-eval-yet" className="space-y-2">

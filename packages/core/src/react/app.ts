@@ -112,7 +112,10 @@ export type EvalApp = {
   /**
    * Every AI feature your app has, by the operation its suites name. The
    * hub lists the ones no suite tests yet, one card each, with the
-   * description when there is one. Leave it out to skip that list.
+   * description when there is one, and leaves out those whose route has
+   * an empty model (a credit charge with no AI call, say). A `routeFor`
+   * that throws leaves a feature listed. The weekly check also warns when
+   * one of their models is retiring. Leave it out to skip both.
    */
   features?: { operation: string; label: string; description?: string }[];
   /**
@@ -186,13 +189,22 @@ export const daysAgo = (days: number) => new Date(Date.now() - days * 864e5);
  * @param app - Your screens' configuration.
  */
 export async function loadWeekly(app: EvalApp): Promise<WeeklySummary> {
+  const operations = [
+    ...new Set([
+      ...app.suites.map((s) => s.operation),
+      ...(app.features ?? []).map((f) => f.operation),
+    ]),
+  ];
   const [runs, routes, feedback, cases] = await Promise.all([
     Promise.all(
       app.suites.map((s) => app.store.listRuns(s.key, { limit: 50 })),
     ).then((r) => r.flat()),
     Promise.all(
-      app.suites.map(
-        async (s) => [s.operation, await app.routeFor(s.operation)] as const,
+      operations.map(
+        async (op) =>
+          // A router that throws (no settings for it yet, say) mustn't
+          // break the hub: the route is unknown, not empty.
+          [op, await app.routeFor(op).catch(() => undefined)] as const,
       ),
     ).then((r) => Object.fromEntries(r)),
     app.feedbackStore.listFeedback({ since: daysAgo(7) }),
@@ -203,6 +215,7 @@ export async function loadWeekly(app: EvalApp): Promise<WeeklySummary> {
   return weeklySummary({
     runs,
     suites: app.suites,
+    features: app.features,
     routes,
     models: app.models,
     thumbs: thumbsSummary(feedback, daysAgo(7)),

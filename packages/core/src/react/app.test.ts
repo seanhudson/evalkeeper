@@ -64,6 +64,37 @@ describe("the screens' configuration", () => {
     expect(weekly).toMatchObject({ drift: [], failed: [] });
   });
 
+  it("reads every feature's route; a router that throws leaves a feature listed", async () => {
+    const asked: string[] = [];
+    const weekly = await loadWeekly(
+      app({
+        models: {
+          old: { label: "Old", provider: "acme", retiring: "2000-01" },
+        },
+        features: [
+          { operation: "triage_op", label: "Triage" },
+          { operation: "search", label: "Search" },
+          { operation: "charge", label: "Charge" },
+          { operation: "unset", label: "Unset" },
+        ],
+        routeFor: async (op: string) => {
+          asked.push(op);
+          if (op === "unset") throw new Error("No settings yet");
+          return {
+            model: op === "search" ? "old" : op === "charge" ? "" : "m",
+            fallbackModel: null,
+            reasoningEffort: null,
+          };
+        },
+      }),
+    );
+    expect(asked.sort()).toEqual(["charge", "search", "triage_op", "unset"]);
+    expect(weekly.retiring.map((r) => [r.operation, r.suite])).toEqual([
+      ["search", null],
+    ]);
+    expect(weekly.noModel).toEqual(["charge"]);
+  });
+
   it("counts attacks resisted across a feature's attack suites", () => {
     // Trust boundary: only what attacksResisted reads.
     const row = (key: string, answers: number, ok: number, stale = false) =>

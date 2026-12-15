@@ -19,7 +19,28 @@ interface; its changelog entry says how to update.
    Install any peer the release asks for (the changelog says), such as a
    newer zod.
 
-3. **Update the tables:**
+3. **Update the files `add pages` wrote:**
+
+   ```bash
+   npx @crowandraven/evalkeeper upgrade
+   ```
+
+   It replaces each file you never edited with the new release's, and
+   leaves each one you edited as it is, with the new one beside it
+   (ending in `.evalkeeper-new`, which nothing compiles). Merge those
+   into yours, keeping your changes, and delete them. It lists files
+   the release adds (and writes them), files it no longer ships (for
+   you to delete), and files you deleted (left out). It never touches
+   your `lib/evalkeeper/index.ts` or `appComponents.tsx`, and
+   `--dry-run` shows the plan and writes nothing.
+
+   It tells edits from old copies by `lib/evalkeeper/evalkeeper-files.json`,
+   which `add pages` and `upgrade` keep: commit it. The first time, on
+   an app that has no record yet, it can't tell them apart, so every file
+   that differs gets a new one beside it, and none is overwritten. Pass
+   `--base` if your pages aren't at `evals`.
+
+4. **Update the tables:**
 
    ```bash
    npx @crowandraven/evalkeeper migration
@@ -39,17 +60,18 @@ interface; its changelog entry says how to update.
    If the change would drop a column with data in it, the command names
    it and writes nothing until you pass `--accept-drops`.
 
-4. **Check it.** Run your tests: `describeSuiteContract` catches a suite
+5. **Check it.** Run your tests: `describeSuiteContract` catches a suite
    that no longer fits, and the store contracts catch a store that
    doesn't. Then open the hub, and test one feature.
-5. **Test again if grading changed.** A release that changes how answers
+6. **Test again if grading changed.** A release that changes how answers
    are graded says so; earlier tests are then marked out of date. Rescore
    them, or test again where the changelog says to.
 
 ## If you copied pages
 
 Pages written by `add pages` since 0.11 are a few lines that export
-Evalkeeper's own, so they upgrade with the package. Pages copied whole
+Evalkeeper's own, so they upgrade with the package, and `upgrade` keeps
+those few lines current. Pages copied whole
 from an earlier version don't: they keep the code they were copied with.
 To move one onto the package, rewrite it as a route file (see [Add the
 pages](adding-to-your-app.md#7-add-the-pages)), and keep any section of

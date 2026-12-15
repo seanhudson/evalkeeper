@@ -12,7 +12,9 @@ quick set, and the hub's **Weekly check** reports:
 
 - **Drift:** a live model scoring lower than it did, often a provider
   changing a model under the same name.
-- **Retiring:** live models the provider is about to retire.
+- **Retiring:** live and fallback models the provider is about to retire,
+  on every feature in your `features` list, including those with no
+  suite yet.
 - **Thumbs down:** features whose share of thumbs down climbed.
 - **Drafted:** new draft cases from real use, waiting for a person.
 - **Didn't finish:** checks that stopped partway.

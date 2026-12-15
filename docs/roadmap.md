@@ -9,12 +9,6 @@ issue](https://github.com/seanhudson/evalkeeper/issues).
 
 Already planned, and the next to be built:
 
-- **One command to add it, one to upgrade.** `init` looks at your app
-  (its AI features, eval data, and model router) and sets Evalkeeper up
-  around them. `upgrade` brings an app to a new release: the tables, the
-  generated files, and a list of what changed.
-- **Code as the fallback,** the last of what apps already using it
-  built for themselves; the rest shipped in 0.12.0.
 - **A test that survives a deploy.** A deploy still ends a running test.
   Testing again reuses every answer already given, so it costs only the
   rest, but the test should carry on by itself.

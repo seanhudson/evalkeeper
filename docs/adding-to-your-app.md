@@ -438,6 +438,9 @@ upgrades leave alone:
 - a starter `lib/evalkeeper/index.ts` (your wiring) and
   `lib/evalkeeper/appComponents.tsx` (your components), only if you
   don't have them
+- `lib/evalkeeper/evalkeeper-files.json`, a record of what it wrote, so
+  [`upgrade`](upgrading.md) can tell your edits from older copies.
+  Commit it.
 
 ### Options
 

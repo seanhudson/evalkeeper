@@ -93,6 +93,20 @@ describe("suggest", () => {
     expect(suggest([row("Matcher", "matcher")], checks)).toBeNull();
   });
 
+  it("keeps code the app chose as the fallback", () => {
+    const rows = [
+      row("Luna", "gpt-6-luna", { rule: 2, right: 22, live: true }),
+      // Untested, but it's what the app falls back to.
+      { ...row("Matcher", "matcher"), test: null, fallback: true },
+      row("Haiku", "claude-haiku-5-5", { rule: 0, right: 25 }),
+    ];
+    const s = suggest(rows, checks)!;
+    expect(s.fallback?.key).toBe("Matcher");
+    expect(s.reasons.join(" ")).toMatch(
+      /Matcher stays\. It's code, so it still answers when every provider is down\./,
+    );
+  });
+
   it("puts fewest must-pass misses first, and a fallback from another provider", () => {
     const s = suggest(
       [

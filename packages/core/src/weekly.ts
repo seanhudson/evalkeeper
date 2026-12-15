@@ -39,9 +39,14 @@ export type WeeklySummary = {
   }[];
   /** Quick sets that didn't finish, and why. */
   failed: { suite: string; label: string; error: string }[];
-  /** Live and fallback models retiring within the warning window. */
+  /**
+   * Live and fallback models retiring within the warning window, for every
+   * feature: those with a suite, then the app's `features` no suite tests.
+   */
   retiring: {
-    suite: string;
+    operation: string;
+    /** The suite to pick another model on; null for a feature with no eval. */
+    suite: string | null;
     label: string;
     model: string;
     role: "live" | "fallback";
@@ -56,6 +61,12 @@ export type WeeklySummary = {
    * retired). Drafts are news, not trouble: they don't affect `clear`.
    */
   drafted: { suite: string; label: string; count: number; waiting: number }[];
+  /**
+   * The app's `features` whose route has an empty model (a credit charge
+   * with no AI call, say): there's nothing to eval, so the hub leaves them
+   * out of No eval yet.
+   */
+  noModel: string[];
   /** Ran, and nothing needs a look. */
   clear: boolean;
 };
@@ -82,8 +93,19 @@ export function weeklySummary(args: {
   /** Every suite's tests, newest first or not. */
   runs: RunRecord[];
   suites: { key: string; label: string; operation: string }[];
-  /** Each operation's live and fallback model. */
-  routes: Record<string, { model: string; fallbackModel: string | null }>;
+  /**
+   * Every AI feature the app has, suite or not, so retiring models are
+   * caught on features no suite tests. Leave out to check suites only.
+   */
+  features?: { operation: string; label: string }[] | undefined;
+  /**
+   * Each operation's live and fallback model: an empty model for an
+   * operation that runs none, null or missing when it couldn't be read.
+   */
+  routes: Record<
+    string,
+    { model: string; fallbackModel: string | null } | null | undefined
+  >;
   models: ModelCatalog;
   /** From thumbsSummary over the last week; only flagged ones are shown. */
   thumbs?: ThumbsSummary[];
@@ -149,9 +171,25 @@ export function weeklySummary(args: {
       });
   }
 
+  // Every feature once: suites first (they link to a page to pick another
+  // model), then the features no suite tests.
+  const tested = new Set(args.suites.map((s) => s.operation));
+  const untested = (args.features ?? []).filter(
+    (f, i, all) =>
+      !tested.has(f.operation) &&
+      all.findIndex((x) => x.operation === f.operation) === i,
+  );
+  const checked = [
+    ...args.suites.map((s) => ({
+      operation: s.operation,
+      suite: s.key,
+      label: s.label,
+    })),
+    ...untested.map((f) => ({ ...f, suite: null })),
+  ];
   const retiring: WeeklySummary["retiring"] = [];
-  for (const s of args.suites) {
-    const route = args.routes[s.operation];
+  for (const f of checked) {
+    const route = args.routes[f.operation];
     if (!route) continue;
     for (const [model, role] of [
       [route.model, "live"],
@@ -160,8 +198,9 @@ export function weeklySummary(args: {
       const when = model ? args.models[model]?.retiring : undefined;
       if (model && when && retiresSoon(when, today))
         retiring.push({
-          suite: s.key,
-          label: s.label,
+          operation: f.operation,
+          suite: f.suite,
+          label: f.label,
           model: args.models[model]?.label ?? model,
           role,
           when: retiresLabel(args.models, model) ?? when,
@@ -169,6 +208,14 @@ export function weeklySummary(args: {
         });
     }
   }
+  // Only a route read with an empty model counts: one that couldn't be
+  // read (null or missing) is unknown, and stays listed.
+  const noModel = untested
+    .filter((f) => {
+      const route = args.routes[f.operation];
+      return route != null && !route.model;
+    })
+    .map((f) => f.operation);
 
   const thumbs = (args.thumbs ?? []).filter((t) => t.alert);
 
@@ -201,6 +248,7 @@ export function weeklySummary(args: {
     retiring,
     thumbs,
     drafted,
+    noModel,
     clear:
       lastAt !== null &&
       !drift.length &&

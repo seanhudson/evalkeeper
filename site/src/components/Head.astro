@@ -8,15 +8,18 @@ import Default from "@astrojs/starlight/components/Head.astro";
 
 <script>
   const blocks = [...document.querySelectorAll<HTMLElement>("pre.mermaid")];
-  if (blocks.length) {
+  const [first] = blocks;
+  if (first) {
     for (const b of blocks) b.dataset.source = b.textContent ?? "";
     const { default: mermaid } = await import("mermaid");
+    // The font's real name: Mermaid sizes boxes from it, and can't from "inherit".
+    const { fontFamily } = getComputedStyle(first);
     const draw = async () => {
       const dark = document.documentElement.dataset.theme !== "light";
       mermaid.initialize({
         startOnLoad: false,
         theme: dark ? "dark" : "neutral",
-        fontFamily: "inherit",
+        fontFamily,
       });
       for (const b of blocks) {
         b.removeAttribute("data-processed");

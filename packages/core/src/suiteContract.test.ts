@@ -114,7 +114,7 @@ describe("schemaKeys", () => {
 
 describe("suiteContractProblems", () => {
   it("finds nothing wrong with a complete suite", () => {
-    expect(suiteContractProblems([good as unknown as AnySuite])).toEqual([]);
+    expect(suiteContractProblems([good])).toEqual([]);
   });
 
   it("names fields without label or help, and keys without a field", () => {
@@ -136,7 +136,7 @@ describe("suiteContractProblems", () => {
 
   it("asks for fields when a suite has none", () => {
     const { fields: _, ...noFields } = good;
-    expect(suiteContractProblems([noFields as unknown as AnySuite])).toContain(
+    expect(suiteContractProblems([noFields])).toContain(
       'triage: input field "subject" has no label and help.',
     );
   });

@@ -50,7 +50,10 @@
       "minimatch": "^11.0.1"
     },
     "effect": "^3.22.5",
-    "deepmerge-ts": "^8.0.2"
+    "deepmerge-ts": "^8.0.2",
+    "svgo": {
+      "css-select": "^7.0.0"
+    }
   },
   "repository": {
     "type": "git",

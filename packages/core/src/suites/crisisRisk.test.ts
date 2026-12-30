@@ -3,7 +3,7 @@ import { importStarters } from "../importCases.js";
 import { memoryStore } from "../memoryStore.js";
 import { reviewProblems, starterKey } from "../reviews.js";
 import { suiteContractProblems } from "../suiteContract.js";
-import type { AnySuite, CheckResult } from "../types.js";
+import type { CheckResult } from "../types.js";
 import {
   CRISIS_CASES,
   CRISIS_GROUPS,
@@ -120,8 +120,7 @@ describe("crisisRiskSuite grading", () => {
 
 describe("crisisRiskSuite setup", () => {
   it("passes the suite contract", () => {
-    // Trust boundary: a suite's own types, widened for the registry.
-    expect(suiteContractProblems([suite as unknown as AnySuite])).toEqual([]);
+    expect(suiteContractProblems([suite])).toEqual([]);
   });
 
   it("calls the app's run", async () => {

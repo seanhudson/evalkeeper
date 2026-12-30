@@ -7,6 +7,13 @@ version may change an interface, and its entry says how to update.
 
 ## Unreleased
 
+### Changed
+
+- An `overrides` entry gives `svgo` (the docs site's, through Astro)
+  `css-select` 7, which brings the `domutils` fixes for two high
+  advisories (GHSA-42h4-gpjh-8xhf and GHSA-67qx-9g9r-35qr). It comes out
+  once `svgo` asks for `css-select` 7 itself.
+
 ## 0.24.0 - 2026-12-14
 
 One command upgrades the files `add pages` wrote, code can be a

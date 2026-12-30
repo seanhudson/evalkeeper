@@ -13,6 +13,14 @@ version may change an interface, and its entry says how to update.
   `css-select` 7, which brings the `domutils` fixes for two high
   advisories (GHSA-42h4-gpjh-8xhf and GHSA-67qx-9g9r-35qr). It comes out
   once `svgo` asks for `css-select` 7 itself.
+- `overrides` entries clear more advisories in development tools. `svgo`
+  gets `css-what` 8.1 (GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942, and
+  GHSA-9j36-46c5-8qff), until it asks for that itself. The
+  `typescript-eslint` entry asks for `minimatch` 11.0.25 or later
+  (GHSA-p9q2-3w37-w9wr and GHSA-3924-r96c-gp9w). `typedoc` stays on
+  `minimatch` 10, since it calls a method 11 removed. That leaves
+  GHSA-c859-jr93-m5j4 (moderate) there, in `escape()`, which `typedoc`
+  doesn't call.
 
 ## 0.24.0 - 2026-12-14
 

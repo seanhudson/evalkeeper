@@ -10,6 +10,7 @@ switch, and checks weekly that the live model hasn't drifted.
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![npm](https://img.shields.io/npm/v/@crowandraven/evalkeeper.svg)](https://www.npmjs.com/package/@crowandraven/evalkeeper)
 [![npm downloads](https://img.shields.io/npm/dm/@crowandraven/evalkeeper.svg)](https://www.npmjs.com/package/@crowandraven/evalkeeper)
+[![Emerging in Awesome AI Agents](https://img.shields.io/badge/Emerging_in-Awesome_AI_Agents-0969da)](https://nipunaranasinghe.github.io/awesome-ai-agents/#emerging?q=Evalkeeper)
 
 ```bash
 npm install @crowandraven/evalkeeper
